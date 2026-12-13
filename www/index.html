@@ -477,9 +477,9 @@ function formBad(xs,en){const f=xs[0];const wrong=fill(f,pick(f.o.slice(1)));ret
 function formGood(xs,en){const f=xs[0];return mk('g'+xs.map(x=>x.id).sort().join(''),LB(en).which,'',[fill(f,f.o[0]),...xs.slice(1).map(x=>fill(x,pick(x.o.slice(1))))],xs)}
 function capacity(list){const e=list.filter(canFill).length;return list.length+e+(e>=4?e*2:0)}
 function buildExam(list,n,en){const seen=ST.seen,used=new Set(),out=[],elig=list.filter(canFill);
-  let det=[];for(const x of shuffle([...list])){det.push({x,f:'o',k:x.id});if(canFill(x))det.push({x,f:'s',k:x.id+'s'})}
+  let det=[];for(const x of shuffle([...list])){const fs=canFill(x)?(Math.random()<.7?['o','s']:['s','o']):['o'];for(const f of fs)det.push({x,f,k:f==='o'?x.id:x.id+'s'})}
   const take=(arr)=>{for(const d of arr){if(out.length>=n)break;if(used.has(d.x.id))continue;used.add(d.x.id);out.push(d.f==='o'?formOrig(d.x,en):formStmt(d.x,en))}};
-  take(shuffle(det.filter(d=>!seen[d.k])));
+  take(det.filter(d=>!seen[d.k]));
   let tries=0;while(out.length<n&&elig.length>=4&&tries<400){tries++;const xs=shuffle([...elig]).slice(0,4);const f=Math.random()<.5?formBad(xs,en):formGood(xs,en);if(seen[f.k]||out.some(o=>o.k===f.k))continue;out.push(f)}
   if(out.length<n){for(const d of det)delete seen[d.k];used.clear();out.forEach(o=>o.src.length===1&&used.add(o.src[0].id));take(shuffle(det))}
   if(out.length<n){used.clear();take(shuffle(det))}
@@ -564,7 +564,7 @@ themes(){const cur=R.preview||ST.skin,P=R.pend||{snd:ST.snd,vib:ST.vib};
   <div class="foot"><button class="btn" data-a="saveskin">حفظ</button></div>`}
 };
 
-function counter(cap){R.count=Math.max(0,Math.min(R.count,cap));const qs=[5,10,20].filter(x=>x<cap);
+function counter(cap){R.count=Math.max(0,Math.min(R.count,cap));const qs=[];
   return`<div class="grp cnt"><div class="stp"><button data-a="dec" ${R.count<=0?'disabled':''} aria-label="أقل">−</button><span class="num">${R.count}</span><button data-a="inc" ${R.count>=cap?'disabled':''} aria-label="أكثر">+</button></div><div class="lbl">من ${cap} سؤال</div>
   <div class="seg">${qs.map(x=>`<button data-a="set" data-n="${x}" aria-pressed="${R.count===x}">${x}</button>`).join('')}<button data-a="set" data-n="${cap}" aria-pressed="${R.count===cap}">الكل</button></div></div>`}
 function capOf(){return R.scope?Math.min(capacity(pool(R.scope)),300):0}
