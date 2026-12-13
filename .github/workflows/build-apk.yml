@@ -31,7 +31,7 @@ jobs:
 
       - name: App icon and splash
         continue-on-error: true
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#453c67' --splashBackgroundColor '#453c67'
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#f0ffdf' --splashBackgroundColor '#f0ffdf'
 
       - name: Sync web files
         run: npx cap sync android
@@ -52,5 +52,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: اختبرني ${{ github.run_number }}
+          name: اختباري ${{ github.run_number }}
           files: ikhtabirni.apk
