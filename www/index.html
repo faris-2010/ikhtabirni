@@ -476,10 +476,11 @@ function formStmt(x,en){return mk(x.id+'s',LB(en).ok,'',x.o.map(o=>fill(x,o)),[x
 function formBad(xs,en){const f=xs[0];const wrong=fill(f,pick(f.o.slice(1)));return mk('w'+xs.map(x=>x.id).sort().join(''),LB(en).bad,'',[wrong,...xs.slice(1).map(x=>fill(x,x.o[0]))],xs)}
 function formGood(xs,en){const f=xs[0];return mk('g'+xs.map(x=>x.id).sort().join(''),LB(en).which,'',[fill(f,f.o[0]),...xs.slice(1).map(x=>fill(x,pick(x.o.slice(1))))],xs)}
 function capacity(list){const e=list.filter(canFill).length;return list.length+e+(e>=4?e*2:0)}
+const VAR=/سبب|نتيجة|نتائج|الفرق|المفارقة|رتّب|التسلسل|دلالة|يدلّ|يدل |يشير|يرمز|يُظهر|يفيد|مثال|الأمثلة|ما عدا|صحيحة|صحيحًا|فهذا|فحكم|موقف|المقصود|أبرز ما|similar meaning|Why|What does|What can we|infer|suggest|difference|Which of|NOT |phrasal verb|The word that|The verb that|Choose the correct|الفكرة|إحدى/i;
 function buildExam(list,n,en){const seen=ST.seen,used=new Set(),out=[],elig=list.filter(canFill);
   let det=[];for(const x of shuffle([...list])){const fs=canFill(x)?(Math.random()<.7?['o','s']:['s','o']):['o'];for(const f of fs)det.push({x,f,k:f==='o'?x.id:x.id+'s'})}
   const take=(arr)=>{for(const d of arr){if(out.length>=n)break;if(used.has(d.x.id))continue;used.add(d.x.id);out.push(d.f==='o'?formOrig(d.x,en):formStmt(d.x,en))}};
-  take(det.filter(d=>!seen[d.k]));
+  const un=det.filter(d=>!seen[d.k]);take(un.filter(d=>d.f==='o'&&VAR.test(d.x.q)).slice(0,Math.ceil(n/2)));take(un);
   let tries=0;while(out.length<n&&elig.length>=4&&tries<400){tries++;const xs=shuffle([...elig]).slice(0,4);const f=Math.random()<.5?formBad(xs,en):formGood(xs,en);if(seen[f.k]||out.some(o=>o.k===f.k))continue;out.push(f)}
   if(out.length<n){for(const d of det)delete seen[d.k];used.clear();out.forEach(o=>o.src.length===1&&used.add(o.src[0].id));take(shuffle(det))}
   if(out.length<n){used.clear();take(shuffle(det))}
