@@ -450,9 +450,9 @@ const save=()=>{try{localStorage.setItem('imt_v2',JSON.stringify(ST))}catch(e){}
 save();applySkin(ST.skin);
 
 async function loadSubj(s){if(D[s.k])return D[s.k];const d=await (await fetch(s.file)).json();d.items=[];
-  if(s.kind==='page'){d.q.forEach(([p,q,o])=>{let u=-1,l=-1;d.units.forEach((un,ui)=>un.lessons.forEach((ls,li)=>{if(p>=ls.from&&p<=ls.to){u=ui;l=li}}));d.items.push({id:s.k+hash(q+o[0]),p,q,o,u,l})});
+  if(s.kind==='page'){d.q.forEach(([p,q,o,t])=>{let u=-1,l=-1;d.units.forEach((un,ui)=>un.lessons.forEach((ls,li)=>{if(p>=ls.from&&p<=ls.to){u=ui;l=li}}));d.items.push({id:s.k+hash(q+o[0]),p,q,o,u,l,t})});
     d.pages={};for(const x of d.items)(d.pages[x.p]=d.pages[x.p]||[]).push(x);const ps=Object.keys(d.pages).map(Number);d.minP=Math.min(...ps);d.maxP=Math.max(...ps)}
-  else d.units.forEach((un,ui)=>{for(const[f,sec]of[['txt','n'],['gr','g']])(un[f]||[]).forEach(([q,o])=>d.items.push({id:s.k+hash(q+o[0]),q,o,u:ui,sec}))});
+  else d.units.forEach((un,ui)=>{for(const[f,sec]of[['txt','n'],['gr','g']])(un[f]||[]).forEach(([q,o,t])=>d.items.push({id:s.k+hash(q+o[0]),q,o,u:ui,sec,t}))});
   delete d.q;D[s.k]=d;return d}
 
 const subj=()=>SUBJ.find(s=>s.k===R.subj);const dat=()=>D[R.subj];
@@ -466,12 +466,12 @@ const key=sc=>[sc.s,sc.t,sc.p??'',sc.u??'',sc.l??'',sc.sec??''].join('|');
 /* ---------- question forms ---------- */
 const NEG=/ما عدا|باستثناء|ليست|ليس من|لا يُعدّ|لا تُعدّ|لا يعد|لا تعد|إحدى الآتية|واحدة من الآتية|واحد من الآتي|هذه العبارة|العبارة الآتية|المثال|الموقف|؟|\?|\bEXCEPT\b|\bNOT\b|\bwhich\b|\bwhat\b|\bwho\b|\bwhy\b|\bhow\b|odd one/i;
 const BLANK=/\.{3,}|…+|_{3,}/;
-function canFill(q){if(NEG.test(q.q)||/[﴿«»]/.test(q.q)||(q.q.match(/\.{3,}|…+|_{3,}/g)||[]).length>1||q.o.some(o=>o.includes(' / ')))return false;if(BLANK.test(q.q))return true;return /[:：]\s*$/.test(q.q)}
+function canFill(q){if(q.t&&!/^(تذكّر|السبب|النتيجة|المعنى|المفهوم|الشخصية|المكان|التاريخ)$/.test(q.t))return false;if(NEG.test(q.q)||/[﴿«»]/.test(q.q)||(q.q.match(/\.{3,}|…+|_{3,}/g)||[]).length>1||q.o.some(o=>o.includes(' / ')))return false;if(BLANK.test(q.q))return true;return /[:：]\s*$/.test(q.q)}
 function fill(q,opt){let s=q.q.trim();if(BLANK.test(s))s=s.replace(BLANK,opt).replace(/[:：]\s*$/,'');else{s=s.replace(/[:：]\s*$/,'');s=/ـ$/.test(s)?s+opt:s+' '+opt}
   s=s.replace(/\s+/g,' ').trim();if(!/[.!؟?»﴾﴿)]$/.test(s))s+='.';return s}
 const LB=en=>en?{std:'Choose the correct answer',ok:'Choose the correct sentence',bad:'Choose the incorrect sentence',which:'Which sentence is correct?'}:{std:'اختر الإجابة الصحيحة',ok:'اختر العبارة الصحيحة',bad:'اختر العبارة غير الصحيحة',which:'أيّ العبارات الآتية صحيحة؟'};
 function mk(k,lab,q,opts,src){const idx=shuffle([0,1,2,3]);return{k,lab,q,o:idx.map(i=>opts[i]),a:idx.indexOf(0),src}}
-function formOrig(x,en){return mk(x.id,LB(en).std,x.q,x.o,[x])}
+function formOrig(x,en){return mk(x.id,x.t?x.t:/ما عدا|لا تُعدّ|لا يُعدّ|NOT /.test(x.q)?LB(en).bad:LB(en).std,x.q,x.o,[x])}
 function formStmt(x,en){return mk(x.id+'s',LB(en).ok,'',x.o.map(o=>fill(x,o)),[x])}
 function formBad(xs,en){const f=xs[0];const wrong=fill(f,pick(f.o.slice(1)));return mk('w'+xs.map(x=>x.id).sort().join(''),LB(en).bad,'',[wrong,...xs.slice(1).map(x=>fill(x,x.o[0]))],xs)}
 function formGood(xs,en){const f=xs[0];return mk('g'+xs.map(x=>x.id).sort().join(''),LB(en).which,'',[fill(f,f.o[0]),...xs.slice(1).map(x=>fill(x,pick(x.o.slice(1))))],xs)}
@@ -480,8 +480,8 @@ const VAR=/سبب|نتيجة|نتائج|الفرق|المفارقة|رتّب|ا�
 function buildExam(list,n,en){const seen=ST.seen,used=new Set(),out=[],elig=list.filter(canFill);
   let det=[];for(const x of shuffle([...list])){const fs=canFill(x)?(Math.random()<.7?['o','s']:['s','o']):['o'];for(const f of fs)det.push({x,f,k:f==='o'?x.id:x.id+'s'})}
   const take=(arr)=>{for(const d of arr){if(out.length>=n)break;if(used.has(d.x.id))continue;used.add(d.x.id);out.push(d.f==='o'?formOrig(d.x,en):formStmt(d.x,en))}};
-  const un=det.filter(d=>!seen[d.k]);take(un.filter(d=>d.f==='o'&&VAR.test(d.x.q)).slice(0,Math.ceil(n/2)));take(un);
-  let tries=0;while(out.length<n&&elig.length>=4&&tries<400){tries++;const xs=shuffle([...elig]).slice(0,4);const f=Math.random()<.5?formBad(xs,en):formGood(xs,en);if(seen[f.k]||out.some(o=>o.k===f.k))continue;out.push(f)}
+  const un=det.filter(d=>!seen[d.k]);take(un.filter(d=>d.f==='o'&&(d.x.t?!/^(تذكّر|Vocabulary)$/.test(d.x.t):VAR.test(d.x.q))).slice(0,Math.ceil(n/2)));take(un);
+  let tries=0;while(false&&out.length<n&&elig.length>=4&&tries<400){tries++;const xs=shuffle([...elig]).slice(0,4);const f=Math.random()<.5?formBad(xs,en):formGood(xs,en);if(seen[f.k]||out.some(o=>o.k===f.k))continue;out.push(f)}
   if(out.length<n){for(const d of det)delete seen[d.k];used.clear();out.forEach(o=>o.src.length===1&&used.add(o.src[0].id));take(shuffle(det))}
   if(out.length<n){used.clear();take(shuffle(det))}
   return shuffle(out).slice(0,n)}
